@@ -1,0 +1,269 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "7286095a-e92b-4ab9-9255-33f0a68b5776",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=technology&hl=en-IN&gl=IN&ceid=IN:en",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "24f6b0ca-c984-4500-95f0-9edb5712a472",
+      "name": "Tech News"
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=cricket&hl=en-IN&gl=IN&ceid=IN:en",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        192,
+        176
+      ],
+      "id": "1907a0db-733b-4a3f-b64b-fa12eaf071ad",
+      "name": "Cricket News"
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=freshers+jobs+Chennai&hl=en-IN&gl=IN&ceid=IN:en",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        176,
+        368
+      ],
+      "id": "94166a8c-92e5-4ccb-b616-f6f74ac59c59",
+      "name": "Jobs"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        400,
+        368
+      ],
+      "id": "b5b90e8a-5e2a-4423-8582-d7cda1d165e0",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "const pick = (name) => $(name).all().slice(0, 5)\n  .map(i => `- ${i.json.title} (${i.json.link})`).join('\\n');\n\nreturn [{\n  json: {\n    headlines:\n      \"TECH:\\n\" + pick('Tech News') +\n      \"\\n\\nCRICKET:\\n\" + pick('Cricket News') +\n      \"\\n\\nJOBS:\\n\" + pick('Jobs')\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        384
+      ],
+      "id": "4f33ce9d-6825-4e9c-a57b-092c9aa049d7",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are my morning news assistant. From the headlines below, write a short\ndigest with three sections: Tech, Cricket, Jobs. For each headline give one\nplain sentence and keep its link. Be concise and friendly.\n\nFormat the output as simple HTML: <h2> for section titles, <ul><li> for items,\nand <a href=\"...\"> for links. Output only the HTML, with no code fences.\n\n{{ $json.headlines }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        848,
+        384
+      ],
+      "id": "cbe71a49-dd04-41d5-b4d3-459251adcf12",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        784,
+        592
+      ],
+      "id": "22241948-fc84-49fd-ba43-ba13fcbd96a2",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "NfWavsIRyviU0xKr",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "kaviarasi.m.2024.cse@rajalakshmi.edu.in",
+        "toEmail": "Kaviarasi.m.1807@gmail.com, Kaviarasi.m.2024.cse@rajalakshmi.edu.in, 261196.cs@rmkcet.ac.in",
+        "subject": "Your Daily Digest",
+        "html": "={{ $json.text }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1200,
+        384
+      ],
+      "id": "52293ad7-b5c3-4384-b17d-454b3b975a17",
+      "name": "Send an Email",
+      "webhookId": "57bdebdb-edb5-4ed4-851f-ca8cfa32d34c",
+      "credentials": {
+        "smtp": {
+          "id": "r9Ry6b1vf7Hr60xj",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Tech News",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Cricket News",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jobs": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cricket News": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Tech News": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": -1,
+    "availableInMCP": false,
+    "redactCallerExecutions": true
+  },
+  "versionId": "d2adffae-1709-4da6-966b-c159405dbcd7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4160bfda42bd3ea96c8bb3f9a3558672cc56588f1432abffed7ed0abb00b78d1"
+  },
+  "nodeGroups": [],
+  "id": "CA2z0uoyS6lBMEcv",
+  "tags": []
+}
